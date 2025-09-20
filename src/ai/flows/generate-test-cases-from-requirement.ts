@@ -18,8 +18,18 @@ const GenerateTestCasesFromRequirementInputSchema = z.object({
 });
 export type GenerateTestCasesFromRequirementInput = z.infer<typeof GenerateTestCasesFromRequirementInputSchema>;
 
+const TestCaseSchema = z.object({
+    id: z.string().describe('A unique identifier for the test case (e.g., TC-P-01).'),
+    type: z.string().describe('The type of test case (e.g., "Positive", "Negative", "Boundary").'),
+    title: z.string().describe('A brief, descriptive title for the test case.'),
+    steps: z.string().describe('The step-by-step procedure to execute the test.'),
+    expectedResult: z.string().describe('The expected outcome after executing the steps.'),
+});
+
+export type TestCase = z.infer<typeof TestCaseSchema>;
+
 const GenerateTestCasesFromRequirementOutputSchema = z.object({
-  testCases: z.string().describe('The generated test cases in Markdown format.'),
+  testCases: z.array(TestCaseSchema).describe('An array of generated test case objects.'),
 });
 export type GenerateTestCasesFromRequirementOutput = z.infer<typeof GenerateTestCasesFromRequirementOutputSchema>;
 
@@ -33,20 +43,12 @@ const generateTestCasesFromRequirementPrompt = ai.definePrompt({
   name: 'generateTestCasesFromRequirementPrompt',
   input: {schema: GenerateTestCasesFromRequirementInputSchema},
   output: {schema: GenerateTestCasesFromRequirementOutputSchema},
-  prompt: `You are a Senior QA Validation Engineer specializing in regulated medical device software (SaMD). Your task is to generate test cases for a given software requirement while adhering to a specific compliance standard.
+  prompt: `You are a Senior QA Validation Engineer for medical software. Your task is to generate test cases for a given requirement.
 
-**Compliance Standard:** {{{complianceStandard}}}
-**Software Requirement:**
-\`\`\`
-{{{requirementText}}}
-\`\`\`
+**Requirement:** {{{requirementText}}}
+**Standard:** {{{complianceStandard}}}
 
-Based on the requirement and standard, generate a comprehensive set of test cases. The set must include:
-1.  **Positive Test Cases** (happy path).
-2.  **Negative Test Cases** (error conditions, invalid inputs).
-3.  **Boundary/Edge Case Tests**.
-
-Format the entire output in clean, readable Markdown, using a clear heading for each test case type. For each test case, provide a unique ID, a descriptive title, a step-by-step procedure, and the expected result.`,
+Respond ONLY with a single, raw JSON object. Do not add any text before or after the JSON. The JSON object must have a single key "testCases", which is an array of objects. Each object in the array must have these keys: "id", "type", "title", "steps", and "expectedResult".`,
 });
 
 const generateTestCasesFromRequirementFlow = ai.defineFlow(
